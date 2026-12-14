@@ -22,9 +22,32 @@ const webAppDir = path.join(repoRoot, "web-app");
 const harnessDir = path.join(__dirname, "harness");
 const artifactsDir = path.join(__dirname, "artifacts");
 
+interface MinimalPgPoolClient {
+  query<Row = Record<string, unknown>>(
+    text: string,
+    params?: readonly unknown[]
+  ): Promise<{ rows: Row[]; rowCount: number | null }>;
+  release(): void;
+}
+
+interface MinimalPgPool {
+  query<Row = Record<string, unknown>>(
+    text: string,
+    params?: readonly unknown[]
+  ): Promise<{ rows: Row[]; rowCount: number | null }>;
+  connect(): Promise<MinimalPgPoolClient>;
+  on(event: "error", listener: (err: Error) => void): unknown;
+  end(): Promise<void>;
+}
+
+type MinimalPgPoolConstructor = new (config: {
+  connectionString: string;
+  max?: number;
+}) => MinimalPgPool;
+
 const backendRequire = createRequire(path.join(repoRoot, "backend-core/package.json"));
 const webRequire = createRequire(path.join(webAppDir, "package.json"));
-const { Pool } = backendRequire("pg") as typeof import("pg");
+const { Pool } = backendRequire("pg") as { Pool: MinimalPgPoolConstructor };
 
 async function main(): Promise<void> {
   const dbUrl = process.env["DATABASE_URL"]?.trim();
@@ -67,14 +90,14 @@ async function main(): Promise<void> {
 
   const adminExec: SqlExecutor = {
     async query<T = Record<string, unknown>>(text: string, params?: readonly unknown[]) {
-      const res = await pool.query(text, params ? [...params] : undefined);
-      return { rows: res.rows as T[], rowCount: res.rowCount };
+      const res = await pool.query<T>(text, params ? [...params] : undefined);
+      return { rows: res.rows, rowCount: res.rowCount };
     },
     async exec(sql: string) {
       await pool.query(sql);
     },
   };
-  const runner = createNodePgRunner(pool);
+  const runner = createNodePgRunner(pool as unknown as Parameters<typeof createNodePgRunner>[0]);
 
   // 1. Run forward-only migrations 0001..0013
   const migrationsDir = path.join(repoRoot, "backend-core/src/db/migrations");

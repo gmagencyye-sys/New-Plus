@@ -17,14 +17,11 @@
     "types": ["node"],
     "baseUrl": ".",
     "paths": {
-      "react": ["../../web-app/node_modules/@types/react/index.d.ts"],
+      "react": ["../../web-app/node_modules/@types/react"],
       "react/*": ["../../web-app/node_modules/@types/react/*"],
-      "react-dom": ["../../web-app/node_modules/@types/react-dom/index.d.ts"],
+      "react-dom": ["../../web-app/node_modules/@types/react-dom"],
       "react-dom/*": ["../../web-app/node_modules/@types/react-dom/*"],
-      "lucide-react": ["../../web-app/node_modules/lucide-react/dist/lucide-react.d.ts"],
-      "pg": ["../../backend-core/node_modules/@types/pg/index.d.ts"],
-      "hono": ["../../backend-core/node_modules/hono/dist/types/index.d.ts"],
-      "zod": ["../../backend-core/node_modules/zod/index.d.ts"]
+      "lucide-react": ["../../web-app/node_modules/lucide-react"]
     }
   },
   "include": [

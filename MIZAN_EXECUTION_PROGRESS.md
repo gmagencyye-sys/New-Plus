@@ -396,3 +396,21 @@
   - **Physical Android Device & Remaining Scope:** **`DEVICE VERIFIED = NOT VERIFIED`**; `Batch 2 — V1.0 P2P & Inventory` not yet started.
   - **Verdict:** **`مقبول بشروط`** (Harness, RBAC fixes, build/typecheck, isolation, and CI job verified locally; awaiting independent GitHub Actions `o2c-browser-e2e` pass + uploaded artifacts on live PostgreSQL 16 before full O2C UI integration sign-off).
 
+### Browser E2E Runner Fix & Final O2C Gate (`2026-12-14`, Post-CI `49423099077` Minimal Fix)
+- **Verified Baseline (`INDEPENDENT GITHUB CI VERIFIED EVIDENCE` — Run `49423099077`):**
+  - `gmagencyye-sys/New-Plus` / `main` @ `d10e44ed57bb3ef28a59e815c382605f156b2786` — **5/5 Core Jobs `PASS`** (`PostgreSQL 16`, `PostgreSQL 17`, `Web PWA`, `Android + Room v8`, `Firestore Emulator`).
+  - **Failure in `o2c-browser-e2e` job (`49423099077`):** `tsx`/`esbuild` failed while compiling `tools/o2c-browser-e2e/e2e-servers.ts` due to `const { Pool } = backendRequire("pg") as typeof import("pg");` together with `"pg": ["../../backend-core/node_modules/@types/pg/index.d.ts"]` in `tools/o2c-browser-e2e/tsconfig.json`, causing `esbuild` to parse `@types/pg/index.d.ts` (`The constant "types"/"defaults"/"native" must be initialized`).
+- **Exact Limited Fix Applied:**
+  - `tools/o2c-browser-e2e/e2e-servers.ts`: Replaced `typeof import("pg")` with minimal local TypeScript interfaces (`MinimalPgPoolClient`, `MinimalPgPool`, `MinimalPgPoolConstructor`) while keeping live runtime loading via `backendRequire("pg")` and passing `pool` to `createNodePgRunner(...)` with zero Mock/PGlite fallback.
+  - `tools/o2c-browser-e2e/tsconfig.json`: Removed `.d.ts` file path mappings and removed `pg`, `hono`, and `zod` entries from `paths` so `tsx`/`esbuild` never attempts to compile declaration files at runtime.
+  - Zero edits to `0001..0013`, `Room v8` (`8.json`), `187` RBAC permissions, `package-lock.json` files, `backend-core/`, `web-app/`, or `app/`.
+- **Bounded Local Verification Results (Actual Run):**
+  - `npm --prefix tools/o2c-browser-e2e run typecheck`: **`EXIT 0`**.
+  - `unset DATABASE_URL && ./tools/o2c-browser-e2e/node_modules/.bin/tsx --tsconfig tools/o2c-browser-e2e/tsconfig.json tools/o2c-browser-e2e/e2e-servers.ts`: Compiled and executed cleanly through Node/tsx without any `esbuild` error, reaching `FAIL_CLOSED: DATABASE_URL is required for Live PostgreSQL Browser E2E (no PGlite/Mock DB fallback).` (`EXIT 1` as designed).
+  - `./tools/o2c-browser-e2e/node_modules/.bin/playwright test --list --config=tools/o2c-browser-e2e/playwright.config.ts`: **`Total: 1 test in 1 file`**.
+  - Core 5 CI jobs were NOT re-run locally (`APPROVED BASELINE — Run 49423099077`).
+- **Browser CI & Remaining Gaps:**
+  - **`Chromium -> React O2cWorkspaceView -> MizanWebApiClient -> node:http -> Hono -> Live PostgreSQL 16` & Live Reconciliation (`variance_minor = 0`):** **`NOT VERIFIED LOCALLY — PENDING GITHUB CI`** (no Chromium binary or PostgreSQL 16 daemon in local container; awaits owner sync and CI execution of `o2c-browser-e2e` with uploaded artifacts).
+  - **Remaining Gaps:** `o2c-browser-e2e` GitHub CI run + artifacts, Firebase Production Auth live test, Physical Android Device (`DEVICE VERIFIED = NOT VERIFIED`), and `Batch 2 — V1.0 P2P & Inventory` (not started).
+  - **Verdict:** **`PENDING GITHUB CI`** (not `INTEGRATION VERIFIED` until the live Chromium + PostgreSQL 16 `o2c-browser-e2e` CI job succeeds and uploads artifacts).
+
