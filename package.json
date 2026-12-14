@@ -1,0 +1,12 @@
+{
+  "name": "mizan-erp-preview-root",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "npm --prefix web-app run dev",
+    "start": "npm --prefix web-app run preview",
+    "build": "npm --prefix web-app run build",
+    "typecheck": "npm --prefix web-app run typecheck",
+    "test": "npm --prefix web-app test"
+  }
+}
