@@ -1,0 +1,18 @@
+{
+  "name": "@mizan/o2c-browser-e2e",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Isolated Playwright Chromium E2E test harness for MIZAN ERP O2C (Real Browser -> React O2cWorkspaceView -> MizanWebApiClient -> node:http -> Hono -> Live PostgreSQL)",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test:e2e": "playwright test --config=playwright.config.ts"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@playwright/test": "^1.52.0",
+    "@types/node": "^22.13.10",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2"
+  }
+}

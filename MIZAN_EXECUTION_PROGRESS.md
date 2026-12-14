@@ -362,3 +362,37 @@
 - **CI Status on `gmagencyye-sys/New-Plus`:**
   - Re-running GitHub CI in `New-Plus` remains **`PENDING`**.
   - **Backend PostgreSQL 16/17** and **Web PWA** have **`NOT` yet achieved `CI VERIFIED`** in `gmagencyye-sys/New-Plus` (no comprehensive tests were re-run locally in this recovery step).
+
+
+### New-Plus Independent CI Baseline Verified (`INDEPENDENT GITHUB CI VERIFIED EVIDENCE` — Run `49416941486`)
+- **Repository / Branch / Commit:** `gmagencyye-sys/New-Plus` / `main` @ `e9c73e93de9a1203ac9a2ea0d93aed9f9cdc2116`
+- **GitHub Actions Run:** `49416941486` — **`5/5` Jobs `SUCCESS`** (`APPROVED BASELINE — NOT RE-EXECUTED`):
+  - **PostgreSQL 16 & PostgreSQL 17:** Backend **`54/54` PASS**, Integration **`26/26` PASS**, O2C Error Redaction **`2/2` PASS**, O2C 20-step end-to-end lifecycle **`PASS`**, Real 2-connection concurrency **`PASS`**.
+  - **Web PWA:** Typecheck, Tests **`10/10` PASS**, Build **`PASS`**.
+  - **Android + Room v8:** Build + Unit/Robolectric + Room v8 (`8.json` `c86a20fe...8dba2d`) **`PASS`**.
+  - **Firestore Rules Emulator (`CON-10`):** **`PASS`**.
+
+### O2C Final UI Integration Closure — Browser E2E Harness & CI Wiring (`2026-12-14`, Local Harness Verification — Pending Owner Sync & GitHub CI Execution)
+- **Objective:** Close the real integration gap `Real Browser (Chromium) -> React O2C UI -> MizanWebApiClient -> Node.js node:http -> Hono REST -> Live PostgreSQL 16 -> Refreshed UI` without altering `0001..0013` migrations, `Room v8` (`8.json`), `187`-key RBAC catalog, `backend-core/package-lock.json`, `web-app/package-lock.json`, or the 5 already-verified CI jobs.
+- **UI Defect Discovered & Fixed (`web-app/src/components/o2c/O2cWorkspaceView.tsx`):**
+  - Aligned button permission checks with the canonical 187-key catalog (`permissions.ts` & `o2c-routes.ts`): `uom.create`, `item.deactivate`, `warehouse.activate`/`suspend`/`close`, `sales_invoice.update` (Validate & Edit), `cash_receipt.create`/`post`, and `allocation.apply` (replacing invalid `sales_invoice.validate`, `payment.update`, `payment.allocate`). Added live `retInvoiceDetail` refresh after `postSalesReturn` so remaining returnable line quantity updates immediately in Sales Returns.
+- **Isolated Browser E2E Harness Created (`tools/o2c-browser-e2e/` — Zero Production Contamination):**
+  - `tools/o2c-browser-e2e/package.json`, `package-lock.json`, `tsconfig.json`, `playwright.config.ts` (Chromium headless, JSON report + failure screenshots/traces under `artifacts/`).
+  - `tools/o2c-browser-e2e/harness/{index.html,main.tsx,HarnessApp.tsx}`: mounts the real `LayoutShell`, `OverviewView`, `O2cWorkspaceView`, `ReconciliationView`, and `MizanWebApiClient` from `web-app/src/` with isolated per-run test auth config (zero secrets, zero test auth/tokens/routes in `web-app/src/`, `web-app/dist/`, `backend-core/src/`, or `backend-core/dist/`).
+  - `tools/o2c-browser-e2e/e2e-servers.ts`: fails closed without `DATABASE_URL` (no PGlite/Mock DB), creates isolated temporary PostgreSQL database, applies `0001..0013`, seeds entity `Al-Mizan Saudi Trading` (`SAR`, `SA`, open FY period, posting maps, `CSH-RUH-1`, `VAT-15`) plus **Explicit Test Precondition (Opening FIFO Stock)**: `PCS`, `SOLAR-5KW`, `WH-OPEN-01`, `JE-OPEN-0001` (`1000` scaled @ `6000` = `60000` minor); serves UI via Vite (`hmr: false`) and real HTTP API via `createMizanNodeHttpServer` + `createMizanBackendApp` with isolated per-run `TokenVerifier`, writing sanitized `artifacts/backend-http.log` and direct PostgreSQL proof `artifacts/db-evidence.json`.
+  - `tools/o2c-browser-e2e/o2c-full-flow.spec.ts`: drives Chromium end-to-end across: Enter O2C -> Create Customer (`CUST-E2E-01`) + Refresh + Full Browser Reload -> Verify/use Opening Stock + Create UI Service Item (`SRV-INSTALL-01`) & Warehouse (`WH-JED-02`) -> Sales Invoice #1 Draft (`200`) -> Edit (`400`, `460.00 SAR`) -> Validate -> Confirm & Post -> Sales Invoice #2 Draft (`200`, `230.00 SAR`) -> Validate -> Confirm & Post -> Partial Return (`100`, `115.00 SAR`) + Remaining Return (`300`, `345.00 SAR`) on Invoice #1 -> Cash Receipt Draft & Post (`150.00 SAR`) -> Atomic Allocation (`150.00 SAR` to Invoice #2) -> Refresh O2C Data -> Run `ReconciliationView` (`?strict=true` HTTP `200`, `RECONCILED`, `variance_minor = 0`: `AR 80.00`, `Inventory 480.00`, `Cash 150.00`, `AP 0.00`) -> Direct PG DB assertions (`variance_minor = "0"`, `warehouse_stock = "800"`, `gl_postings_check.net_base_minor = "0"`).
+- **CI Job Added (`/.github/workflows/mizan-ci-postgres-and-android.yml`):**
+  - Added single job `o2c-browser-e2e` on `postgres:16` once (installs `backend-core`, `web-app`, `tools/o2c-browser-e2e` + Chromium, builds `backend-core` & `web-app`, enforces zero test-auth grep leak check, runs `npm --prefix tools/o2c-browser-e2e run test:e2e` against `postgres:16`, and uploads `tools/o2c-browser-e2e/artifacts` with `if: always()`).
+- **Actual Local Verification Executed (All `EXIT 0`):**
+  - `npm --prefix web-app run typecheck && test && build`: **`10/10 PASS`**, PWA build clean.
+  - `npm --prefix tools/o2c-browser-e2e run typecheck`: **`EXIT 0`**.
+  - Production Isolation Scan across `web-app/src`, `web-app/dist`, `backend-core/src`, `backend-core/dist`: **`0` matches (`ISOLATION_OK_ZERO_LEAKS`)**.
+  - Fail-Closed DB Guard (`unset DATABASE_URL` on `e2e-servers.ts`): **`FAIL_CLOSED: DATABASE_URL is required`**.
+  - Vite + `@vitejs/plugin-react` + `@tailwindcss/vite` transform smoke test on `harness/`: `200 OK` on `/`, `/main.tsx`, `/HarnessApp.tsx`, `web-app/src/index.css`.
+  - Immutable Checksums Verified: `8.json` (`c86a20fe1e0209d3de5582fa7a97c21136b11fbd731f81b393d4e3737f8dba2d`), `0013` (`39a88ba979c762f6cf890caba98c2301eb05f472177b5c72d7cb2be457028ab1`), `backend-core/package-lock.json` (`4217711b...`), `web-app/package-lock.json` (`554fbaca...`).
+- **Explicit Evidence Classification & Remaining Gaps:**
+  - **Live Chromium + PostgreSQL 16 Browser E2E Execution:** `NOT VERIFIED LOCALLY (PENDING OWNER SYNC & GITHUB CI RUN)` — local container lacks Chromium binary and PostgreSQL daemon.
+  - **Auth Harness Scope:** Proves Browser UI -> `MizanWebApiClient` -> `node:http` -> Hono -> Live PostgreSQL integration using an isolated test `TokenVerifier` only — **`Firebase Production Auth` in Browser remains `NOT VERIFIED`** (explicitly deferred outside CI due to zero prod credentials in repo).
+  - **Physical Android Device & Remaining Scope:** **`DEVICE VERIFIED = NOT VERIFIED`**; `Batch 2 — V1.0 P2P & Inventory` not yet started.
+  - **Verdict:** **`مقبول بشروط`** (Harness, RBAC fixes, build/typecheck, isolation, and CI job verified locally; awaiting independent GitHub Actions `o2c-browser-e2e` pass + uploaded artifacts on live PostgreSQL 16 before full O2C UI integration sign-off).
+

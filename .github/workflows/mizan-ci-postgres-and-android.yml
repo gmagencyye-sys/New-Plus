@@ -187,4 +187,62 @@ jobs:
           npm --prefix web-app test
           npm --prefix web-app run build
 
+  o2c-browser-e2e:
+    name: O2C Browser E2E (Chromium -> React O2C UI -> node:http -> Live PostgreSQL 16)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: mizan_ci_ephemeral_password
+          POSTGRES_DB: mizan_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: |
+            backend-core/package-lock.json
+            web-app/package-lock.json
+            tools/o2c-browser-e2e/package-lock.json
+
+      - name: Install backend-core, web-app, and isolated Browser E2E dependencies
+        run: |
+          npm --prefix backend-core ci
+          npm --prefix web-app ci
+          npm --prefix tools/o2c-browser-e2e ci
+
+      - name: Install Playwright Chromium browser & system dependencies
+        run: npx --prefix tools/o2c-browser-e2e playwright install --with-deps chromium
+
+      - name: Build backend-core, typecheck Browser E2E harness, and verify zero production test-auth leakage
+        run: |
+          npm --prefix backend-core run build
+          npm --prefix web-app run build
+          npm --prefix tools/o2c-browser-e2e run typecheck
+          ! grep -rnE "__MIZAN_E2E_CONFIG__|tok-e2e-harness|HarnessApp" web-app/src web-app/dist backend-core/src backend-core/dist
+
+      - name: Run Full O2C Browser E2E (Chromium -> O2cWorkspaceView -> node:http -> Live PostgreSQL 16)
+        env:
+          DATABASE_URL: postgres://postgres:mizan_ci_ephemeral_password@127.0.0.1:5432/mizan_test
+        run: npm --prefix tools/o2c-browser-e2e run test:e2e
+
+      - name: Upload Playwright Results, Traces, Screenshots, Sanitized HTTP Log & Live DB Evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: o2c-browser-e2e-artifacts
+          path: tools/o2c-browser-e2e/artifacts
+          if-no-files-found: warn
+          retention-days: 14
 

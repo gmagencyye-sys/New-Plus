@@ -1,0 +1,37 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "useDefineForClassFields": true,
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "skipLibCheck": true,
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "isolatedModules": true,
+    "moduleDetection": "force",
+    "noEmit": true,
+    "jsx": "react-jsx",
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "types": ["node"],
+    "baseUrl": ".",
+    "paths": {
+      "react": ["../../web-app/node_modules/@types/react/index.d.ts"],
+      "react/*": ["../../web-app/node_modules/@types/react/*"],
+      "react-dom": ["../../web-app/node_modules/@types/react-dom/index.d.ts"],
+      "react-dom/*": ["../../web-app/node_modules/@types/react-dom/*"],
+      "lucide-react": ["../../web-app/node_modules/lucide-react/dist/lucide-react.d.ts"],
+      "pg": ["../../backend-core/node_modules/@types/pg/index.d.ts"],
+      "hono": ["../../backend-core/node_modules/hono/dist/types/index.d.ts"],
+      "zod": ["../../backend-core/node_modules/zod/index.d.ts"]
+    }
+  },
+  "include": [
+    "playwright.config.ts",
+    "o2c-full-flow.spec.ts",
+    "e2e-servers.ts",
+    "harness/**/*.ts",
+    "harness/**/*.tsx"
+  ]
+}

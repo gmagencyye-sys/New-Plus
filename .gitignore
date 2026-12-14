@@ -43,4 +43,9 @@ app/src/debug/google-services.json
 # Firestore Rules Test Runner dependencies
 tools/firestore-rules/node_modules/
 
+# O2C Browser E2E test dependencies & generated artifacts
+tools/o2c-browser-e2e/node_modules/
+tools/o2c-browser-e2e/artifacts/
+tools/o2c-browser-e2e/test-results/
+
 
