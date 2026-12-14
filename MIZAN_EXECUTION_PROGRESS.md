@@ -350,3 +350,15 @@
   - **Browser E2E (`Browser → Vite → node:http → PostgreSQL → UI`):** `NOT VERIFIED / BLOCKED` (no Playwright/Chromium binary, no local PostgreSQL service/URL, and no configured Browser Firebase Auth Emulator in container).
   - **Firebase Production Auth & Physical Android Device:** `NOT VERIFIED`.
   - **Immutability:** `Room v8 8.json` = `c86a20fe1e0209d3de5582fa7a97c21136b11fbd731f81b393d4e3737f8dba2d` (untouched); migrations `0001..0013` untouched.
+
+
+### New-Plus CI Lockfile Recovery Checkpoint (`2026-12-14`, Minimal CI Recovery Only)
+- **Root Cause (`New-Plus` GitHub Actions Run `49415156350`):**
+  - 3 CI jobs failed inside `actions/setup-node@v4` (`Some specified paths were not resolved, unable to cache dependencies`) due to missing `backend-core/package-lock.json` and `web-app/package-lock.json` in `gmagencyye-sys/New-Plus` (`main`).
+- **Byte-for-Byte Restoration from `gmagencyye-sys/MIZAN_COM-ERP` (`main`):**
+  - Restored `backend-core/package-lock.json` (Git Blob SHA-1: `827fb94ef722ea0abde81a631a6b279d0c69abe1`; SHA-256: `4217711b93abb74e2eefe29f731092a08ff2d845b59b19f5bf2357fa2409683e`).
+  - Restored `web-app/package-lock.json` (Git Blob SHA-1: `26485e216652e60cbcb0aeb180e43be50ff8c0eb`; SHA-256: `554fbaca2df076a19c58e678e5fdb783eeca13330b721f2a8593370f772ab7a6`).
+  - Zero changes to any `package.json`, `.github/workflows/mizan-ci-postgres-and-android.yml`, Backend/Web/Android code, `0001..0013` migrations, `Room v8 8.json` (`c86a20fe1e0209d3de5582fa7a97c21136b11fbd731f81b393d4e3737f8dba2d`), or 187 RBAC catalog.
+- **CI Status on `gmagencyye-sys/New-Plus`:**
+  - Re-running GitHub CI in `New-Plus` remains **`PENDING`**.
+  - **Backend PostgreSQL 16/17** and **Web PWA** have **`NOT` yet achieved `CI VERIFIED`** in `gmagencyye-sys/New-Plus` (no comprehensive tests were re-run locally in this recovery step).
