@@ -246,7 +246,7 @@ test("MIZAN ERP O2C End-to-End Browser Flow (Chromium -> React O2cWorkspaceView 
     const ret1DocNo = ((await ret1Row.locator("td").first().textContent()) ?? "").trim();
     await ret1Row.getByRole("button", { name: "Post" }).click();
     await confirmPostModal(page, ret1DocNo);
-    await expect(ret1Row).toContainText("POSTED");
+    await expect(ret1Row.locator("td").nth(1)).toHaveText(/^posted$/i);
     await expect(ret1Row).toContainText("115.00 SAR");
 
     // Remaining Sales Return (300) — verifies refreshed remaining quantity rem: 300
@@ -262,7 +262,7 @@ test("MIZAN ERP O2C End-to-End Browser Flow (Chromium -> React O2cWorkspaceView 
     const ret2DocNo = ((await ret2Row.locator("td").first().textContent()) ?? "").trim();
     await ret2Row.getByRole("button", { name: "Post" }).click();
     await confirmPostModal(page, ret2DocNo);
-    await expect(ret2Row).toContainText("POSTED");
+    await expect(ret2Row.locator("td").nth(1)).toHaveText(/^posted$/i);
     await expect(ret2Row).toContainText("345.00 SAR");
 
     // 7. Cash Receipts Tab: Create Draft & Post (15000 minor = 150.00 SAR)
@@ -280,12 +280,12 @@ test("MIZAN ERP O2C End-to-End Browser Flow (Chromium -> React O2cWorkspaceView 
     const rcptTable = page.locator("table").filter({ hasText: "Unallocated" });
     const rcptRow = rcptTable.locator("tbody tr").first();
     const rcptDocNo = ((await rcptRow.locator("td").first().textContent()) ?? "").trim();
-    await expect(rcptRow).toContainText("DRAFT");
+    await expect(rcptRow.locator("td").nth(1)).toHaveText(/^draft$/i);
     await expect(rcptRow).toContainText("150.00 SAR");
 
     await rcptRow.getByRole("button", { name: "Post" }).click();
     await confirmPostModal(page, rcptDocNo);
-    await expect(rcptRow).toContainText("POSTED");
+    await expect(rcptRow.locator("td").nth(1)).toHaveText(/^posted$/i);
     const postedRcptDocNo = ((await rcptRow.locator("td").first().textContent()) ?? "").trim();
     expect(postedRcptDocNo).toMatch(/^RCPT-/);
     expect(postedRcptDocNo).not.toBe(rcptDocNo);
