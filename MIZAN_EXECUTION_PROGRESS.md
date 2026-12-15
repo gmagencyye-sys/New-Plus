@@ -436,3 +436,9 @@
 - **Bounded Local Verification Results (`EXIT 0`):** `npm --prefix web-app run typecheck` (`PASS`) and targeted test #9 (`node --import ./web-app/node_modules/tsx/dist/loader.mjs --test --test-name-pattern="9\\. O2C API Client" web-app/test/web-app-invariants.test.ts` -> `1/1 PASS`).
 - **Browser E2E (`Chromium -> Live PostgreSQL 16`):** **`Browser E2E = PENDING OWNER SYNC & GITHUB CI`**.
 
+
+### O2C Browser Assertion Fix & GitHub Actions CI Run `49433793213` (`2026-12-14`)
+- **Verified Baseline:** `gmagencyye-sys/New-Plus` / `main` @ `b4e173b7dcc562a36bc4cdd34660acb91c74185b`.
+- **CI Run:** `49433793213`.
+- **Defect Fixed:** Corrected case-sensitive status assertion in `tools/o2c-browser-e2e/o2c-full-flow.spec.ts` (`await expect(rcptFinalRow.locator("td").nth(1)).toHaveText(/^posted$/i)`) to match React CSS uppercase rendering without modifying app components or financial logic.
+- **Local Verification Results:** `tools/o2c-browser-e2e` typecheck `EXIT 0`.
