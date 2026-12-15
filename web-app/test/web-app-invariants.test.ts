@@ -263,7 +263,12 @@ test("8. Static Invariants: Zero IndexedDB/localStorage/sessionStorage tokens, Z
 test("9. O2C API Client sends Canonical X-Request-Hash, Idempotency-Key, and auto-refreshes Firebase token on 401", async () => {
   let tokenCalls = 0;
   let fetchCalls = 0;
-  const capturedHeaders: Record<string, string>[] = [];
+  const capturedRequests: {
+    method: string;
+    url: string;
+    headers: Record<string, string>;
+    body: Record<string, unknown>;
+  }[] = [];
 
   const client = new MizanWebApiClient({
     baseUrl: "https://api.mizan.test",
@@ -272,9 +277,15 @@ test("9. O2C API Client sends Canonical X-Request-Hash, Idempotency-Key, and aut
       tokenCalls += 1;
       return forceRefresh ? "fresh-token-v2" : "stale-token-v1";
     },
-    fetchImpl: async (_input, init) => {
+    fetchImpl: async (input, init) => {
       fetchCalls += 1;
-      capturedHeaders.push((init?.headers ?? {}) as Record<string, string>);
+      const bodyStr = typeof init?.body === "string" ? init.body : "{}";
+      capturedRequests.push({
+        method: init?.method ?? "GET",
+        url: String(input),
+        headers: (init?.headers ?? {}) as Record<string, string>,
+        body: JSON.parse(bodyStr) as Record<string, unknown>,
+      });
       if (fetchCalls === 1) {
         return new Response(
           JSON.stringify({ ok: false, error: { code: "UNAUTHENTICATED", message: "Expired" } }),
@@ -284,27 +295,80 @@ test("9. O2C API Client sends Canonical X-Request-Hash, Idempotency-Key, and aut
       return new Response(
         JSON.stringify({
           ok: true,
-          data: { id: "cust-1", code: "C-01", display_name: "Al-Noor Trading", version: 1 },
+          data: { id: "cust-1", code: "C-01", display_name: "Al-Noor Trading", version: fetchCalls === 2 ? 1 : 2 },
         }),
-        { status: 201, headers: { "Content-Type": "application/json" } }
+        { status: fetchCalls === 2 ? 201 : 200, headers: { "Content-Type": "application/json" } }
       );
     },
   });
 
   const aeId = "11111111-1111-4111-8111-111111111111";
-  const res = await client.createCustomer(
-    aeId,
-    { code: "C-01", display_name: "Al-Noor Trading", party_role: "customer" },
-    "idem-web-o2c-1"
-  );
+  const createPayload = { code: "C-01", display_name: "Al-Noor Trading", party_role: "customer" };
+  const res = await client.createCustomer(aeId, createPayload, "idem-web-o2c-1");
   assert.equal(res.ok, true);
   assert.equal(res.status, 201);
   assert.equal(fetchCalls, 2);
   assert.equal(tokenCalls, 2);
-  assert.equal(capturedHeaders[0].Authorization, "Bearer stale-token-v1");
-  assert.equal(capturedHeaders[1].Authorization, "Bearer fresh-token-v2");
-  assert.equal(capturedHeaders[1]["Idempotency-Key"], "idem-web-o2c-1");
-  assert.match(capturedHeaders[1]["X-Request-Hash"], /^[a-f0-9]{64}$/);
+  assert.equal(capturedRequests[0].headers.Authorization, "Bearer stale-token-v1");
+  assert.equal(capturedRequests[1].headers.Authorization, "Bearer fresh-token-v2");
+  assert.equal(capturedRequests[1].headers["Idempotency-Key"], "idem-web-o2c-1");
+
+  const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const createEnv = capturedRequests[1].body;
+  assert.equal(createEnv.schema_version, 1);
+  assert.match(String(createEnv.command_id), uuidRegex);
+  assert.equal(createEnv.execution_mode, "CLOUD_LINKED_ONLINE_CENTRAL");
+  assert.deepEqual(createEnv.payload, createPayload);
+  assert.equal("expected_version" in createEnv, false);
+  const createEnvPayload = createEnv.payload as Record<string, unknown>;
+  assert.equal("schema_version" in createEnvPayload, false);
+  assert.equal("idempotency_key" in createEnvPayload, false);
+  assert.equal("Idempotency-Key" in createEnvPayload, false);
+  assert.equal("idempotencyKey" in createEnvPayload, false);
+  assert.equal("idempotency_key" in createEnv, false);
+
+  const expectedCreateHash = await computeCanonicalRequestHashV1({
+    method: "POST",
+    path: `/api/v1/entities/${aeId}/customers`,
+    accountingEntityId: aeId,
+    payload: createPayload,
+  });
+  assert.equal(capturedRequests[1].headers["X-Request-Hash"], expectedCreateHash);
+  const envelopeHashIfWrong = await computeCanonicalRequestHashV1({
+    method: "POST",
+    path: `/api/v1/entities/${aeId}/customers`,
+    accountingEntityId: aeId,
+    payload: createEnv,
+  });
+  assert.notEqual(capturedRequests[1].headers["X-Request-Hash"], envelopeHashIfWrong);
+
+  // PATCH mutation via updateCustomer -> includes expected_version and schema_version: 1
+  const custId = "22222222-2222-4222-8222-222222222222";
+  const patchPayload = { display_name: "Al-Noor Trading Updated", payment_terms_days: 30 };
+  const patchRes = await client.updateCustomer(aeId, custId, 1, patchPayload, "idem-web-o2c-2");
+  assert.equal(patchRes.ok, true);
+  assert.equal(patchRes.status, 200);
+  assert.equal(capturedRequests[2].method, "PATCH");
+  assert.equal(capturedRequests[2].headers["Idempotency-Key"], "idem-web-o2c-2");
+
+  const patchEnv = capturedRequests[2].body;
+  assert.equal(patchEnv.schema_version, 1);
+  assert.match(String(patchEnv.command_id), uuidRegex);
+  assert.equal(patchEnv.execution_mode, "CLOUD_LINKED_ONLINE_CENTRAL");
+  assert.equal(patchEnv.expected_version, 1);
+  assert.deepEqual(patchEnv.payload, patchPayload);
+  const patchEnvPayload = patchEnv.payload as Record<string, unknown>;
+  assert.equal("schema_version" in patchEnvPayload, false);
+  assert.equal("idempotency_key" in patchEnvPayload, false);
+
+  const expectedPatchHash = await computeCanonicalRequestHashV1({
+    method: "PATCH",
+    path: `/api/v1/entities/${aeId}/customers/${custId}`,
+    accountingEntityId: aeId,
+    expectedVersion: 1,
+    payload: patchPayload,
+  });
+  assert.equal(capturedRequests[2].headers["X-Request-Hash"], expectedPatchHash);
 });
 
 test("10. React runtime render verification (SSR) of App, O2cWorkspaceView (RTL & LTR), DebitNoteView & ReconciliationView", async () => {
