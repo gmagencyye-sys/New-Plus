@@ -369,6 +369,21 @@ test("9. O2C API Client sends Canonical X-Request-Hash, Idempotency-Key, and aut
     payload: patchPayload,
   });
   assert.equal(capturedRequests[2].headers["X-Request-Hash"], expectedPatchHash);
+
+  // Validate sales invoice -> schema_version: 1 and payload { confirm: true }
+  const invId = "33333333-3333-4333-8333-333333333333";
+  const valRes = await client.validateSalesInvoice(aeId, invId, "idem-web-o2c-3");
+  assert.equal(valRes.ok, true);
+  assert.equal(capturedRequests[3].body.schema_version, 1);
+  assert.deepEqual(capturedRequests[3].body.payload, { confirm: true });
+
+  // Strict reconciliation URL path parity
+  const reconRes = await client.getSubledgerReconciliation(aeId, true);
+  assert.equal(reconRes.ok, true);
+  assert.equal(
+    capturedRequests[4].url,
+    `https://api.mizan.test/api/v1/entities/${aeId}/reconciliation/subledger-to-gl?strict=true`
+  );
 });
 
 test("10. React runtime render verification (SSR) of App, O2cWorkspaceView (RTL & LTR), DebitNoteView & ReconciliationView", async () => {

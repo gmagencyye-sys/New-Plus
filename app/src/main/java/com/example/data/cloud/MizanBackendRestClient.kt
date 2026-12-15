@@ -355,7 +355,7 @@ data class RestConfirmActionPayload(
 
 @Serializable
 data class RestValidateInvoicePayload(
-    val confirm_validate: Boolean = true
+    val confirm: Boolean = true
 )
 
 @Serializable
@@ -886,7 +886,7 @@ class MizanBackendRestClient(
         path = "/api/v1/entities/$accountingEntityId/sales-invoices/$invoiceId/validate",
         executionMode = executionMode,
         idempotencyKey = idempotencyKey,
-        payload = RestValidateInvoicePayload(confirm_validate = true),
+        payload = RestValidateInvoicePayload(confirm = true),
         commandId = commandId
     )
 

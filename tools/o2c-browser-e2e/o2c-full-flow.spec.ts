@@ -286,11 +286,14 @@ test("MIZAN ERP O2C End-to-End Browser Flow (Chromium -> React O2cWorkspaceView 
     await rcptRow.getByRole("button", { name: "Post" }).click();
     await confirmPostModal(page, rcptDocNo);
     await expect(rcptRow).toContainText("POSTED");
+    const postedRcptDocNo = ((await rcptRow.locator("td").first().textContent()) ?? "").trim();
+    expect(postedRcptDocNo).toMatch(/^RCPT-/);
+    expect(postedRcptDocNo).not.toBe(rcptDocNo);
 
     // 8. Allocations Tab: Allocate Cash Receipt (15000) to Invoice #2
     await page.getByRole("button", { name: /Allocations/ }).click();
     const allocForm = page.locator("form").filter({ has: page.getByRole("button", { name: "Apply Allocations" }) });
-    await selectOptionContaining(allocForm.locator("select").nth(0), rcptDocNo);
+    await selectOptionContaining(allocForm.locator("select").nth(0), postedRcptDocNo);
     // Fully-returned Invoice #1 has 0 open balance so only Invoice #2 appears as open
     await expect(allocForm.locator("select").nth(1)).not.toContainText(inv1DocNo);
     await selectOptionContaining(allocForm.locator("select").nth(1), inv2DocNo);
@@ -299,7 +302,7 @@ test("MIZAN ERP O2C End-to-End Browser Flow (Chromium -> React O2cWorkspaceView 
     await expect(page.getByRole("status")).toContainText("Atomic receipt allocations applied.");
 
     const allocTable = page.locator("table").filter({ hasText: "Allocated" });
-    await expect(allocTable).toContainText(rcptDocNo);
+    await expect(allocTable).toContainText(postedRcptDocNo);
     await expect(allocTable).toContainText(inv2DocNo);
     await expect(allocTable).toContainText("150.00 SAR");
 
@@ -321,7 +324,7 @@ test("MIZAN ERP O2C End-to-End Browser Flow (Chromium -> React O2cWorkspaceView 
     await expect(page.getByText(/Allocated: 150\.00 SAR/)).toBeVisible();
 
     await page.getByRole("button", { name: /Cash Receipts/ }).click();
-    const rcptFinalRow = rcptTable.locator("tbody tr").filter({ hasText: rcptDocNo });
+    const rcptFinalRow = rcptTable.locator("tbody tr").filter({ hasText: postedRcptDocNo });
     await expect(rcptFinalRow).toContainText("POSTED");
     await expect(rcptFinalRow).toContainText("0.00 SAR");
 
@@ -330,7 +333,7 @@ test("MIZAN ERP O2C End-to-End Browser Flow (Chromium -> React O2cWorkspaceView 
     await page.locator('input[type="checkbox"]').check();
     const [strictReconRes] = await Promise.all([
       page.waitForResponse(
-        (res) => res.url().includes("/reconciliation/subledgers?strict=true") && res.request().method() === "GET"
+        (res) => res.url().includes("/reconciliation/subledger-to-gl?strict=true") && res.request().method() === "GET"
       ),
       page.getByRole("button", { name: "Run Live Reconciliation" }).click(),
     ]);

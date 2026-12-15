@@ -420,16 +420,17 @@ export const App: React.FC = () => {
           tenantContext={tenantContext}
           report={reconciliationReport}
           onRunReconciliation={async (strict) => {
-            try {
-              const res = await apiClient.getSubledgerReconciliation(
-                tenantContext.accountingEntityId.trim(),
-                strict
+            const res = await apiClient.getSubledgerReconciliation(
+              tenantContext.accountingEntityId.trim(),
+              strict
+            );
+            if (!res.ok) {
+              throw new Error(
+                `HTTP ${res.status} (${res.errorCode ?? "RECONCILIATION_ERROR"}): ${res.errorMessage ?? ""}`
               );
-              if (res.data) {
-                setReconciliationReport(res.data);
-              }
-            } catch (err) {
-              setLastSyncMessage(err instanceof Error ? err.message : "Reconciliation error");
+            }
+            if (res.data) {
+              setReconciliationReport(res.data);
             }
           }}
         />

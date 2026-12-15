@@ -277,6 +277,28 @@ export const O2cWorkspaceView: React.FC<O2cWorkspaceViewProps> = ({
     }
   };
 
+  const resetInvoiceForm = () => {
+    setEditingInvoiceId(null);
+    setInvNotes("");
+    setInvLines([
+      {
+        item_id: "",
+        warehouse_id: "",
+        description: "",
+        quantity_scaled: "100",
+        unit_scale: 2,
+        unit_price_minor: "",
+        tax_rate_bps: 0,
+      },
+    ]);
+  };
+
+  const resetReceiptForm = () => {
+    setEditingReceiptId(null);
+    setRcptAmountMinor("");
+    setRcptRef("");
+  };
+
   const handleConfirmPost = async () => {
     if (!pendingPostAction || !confirmPostChecked) return;
     const target = pendingPostAction;
@@ -288,7 +310,12 @@ export const O2cWorkspaceView: React.FC<O2cWorkspaceViewProps> = ({
         () => apiClient.postSalesInvoice(aeId, target.id, { confirm_post: true }),
         `تم ترحيل فاتورة المبيعات ${target.label} بنجاح إلى الأستاذ العام والمخزون.`,
         `Sales Invoice ${target.label} posted to GL & Inventory.`,
-        () => setSelectedInvoiceDetail(null)
+        () => {
+          setSelectedInvoiceDetail(null);
+          if (editingInvoiceId === target.id) {
+            resetInvoiceForm();
+          }
+        }
       );
     } else if (target.kind === "return") {
       await runMutation(
@@ -307,7 +334,12 @@ export const O2cWorkspaceView: React.FC<O2cWorkspaceViewProps> = ({
       await runMutation(
         () => apiClient.postCashReceipt(aeId, target.id),
         `تم ترحيل سند القبض ${target.label} بنجاح إلى الأستاذ العام.`,
-        `Cash Receipt ${target.label} posted to General Ledger.`
+        `Cash Receipt ${target.label} posted to General Ledger.`,
+        () => {
+          if (editingReceiptId === target.id) {
+            resetReceiptForm();
+          }
+        }
       );
     }
   };
@@ -1128,7 +1160,7 @@ export const O2cWorkspaceView: React.FC<O2cWorkspaceViewProps> = ({
                     }),
                   "تم تحديث مسودة فاتورة المبيعات.",
                   "Sales invoice draft updated.",
-                  () => setEditingInvoiceId(null)
+                  resetInvoiceForm
                 );
               } else {
                 void runMutation(
@@ -1140,24 +1172,12 @@ export const O2cWorkspaceView: React.FC<O2cWorkspaceViewProps> = ({
                       due_date: invDueDate,
                       currency_code: baseCurrencyCode,
                       exchange_rate: "1",
+                      ...(invNotes.trim() ? { notes: invNotes.trim() } : {}),
                       lines: mappedLines,
                     }),
                   "تم إنشاء مسودة فاتورة المبيعات بنجاح.",
                   "Sales invoice draft created.",
-                  () => {
-                    setInvNotes("");
-                    setInvLines([
-                      {
-                        item_id: "",
-                        warehouse_id: "",
-                        description: "",
-                        quantity_scaled: "100",
-                        unit_scale: 2,
-                        unit_price_minor: "",
-                        tax_rate_bps: 0,
-                      },
-                    ]);
-                  }
+                  resetInvoiceForm
                 );
               }
             }}
@@ -1176,7 +1196,7 @@ export const O2cWorkspaceView: React.FC<O2cWorkspaceViewProps> = ({
               {editingInvoiceId && (
                 <button
                   type="button"
-                  onClick={() => setEditingInvoiceId(null)}
+                  onClick={resetInvoiceForm}
                   className="text-xs text-slate-500 hover:underline"
                 >
                   {locale === "ar" ? "إلغاء التعديل" : "Cancel Edit"}
@@ -1756,11 +1776,7 @@ export const O2cWorkspaceView: React.FC<O2cWorkspaceViewProps> = ({
                     apiClient.updateCashReceiptDraft(aeId, editingReceiptId, editingReceiptVersion, payload),
                   "تم تحديث مسودة سند القبض.",
                   "Cash receipt draft updated.",
-                  () => {
-                    setEditingReceiptId(null);
-                    setRcptAmountMinor("");
-                    setRcptRef("");
-                  }
+                  resetReceiptForm
                 );
               } else {
                 void runMutation(
@@ -1776,9 +1792,20 @@ export const O2cWorkspaceView: React.FC<O2cWorkspaceViewProps> = ({
             }}
             className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-4 space-y-3"
           >
-            <h2 className="text-sm font-semibold">
-              {locale === "ar" ? "سندات قبض العملاء (M20)" : "Customer Cash Receipts (M20)"}
-            </h2>
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-semibold">
+                {locale === "ar" ? "سندات قبض العملاء (M20)" : "Customer Cash Receipts (M20)"}
+              </h2>
+              {editingReceiptId && (
+                <button
+                  type="button"
+                  onClick={resetReceiptForm}
+                  className="text-xs text-slate-500 hover:underline"
+                >
+                  {locale === "ar" ? "إلغاء التعديل" : "Cancel Edit"}
+                </button>
+              )}
+            </div>
             <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-3">
               <select
                 required
@@ -1972,7 +1999,10 @@ export const O2cWorkspaceView: React.FC<O2cWorkspaceViewProps> = ({
                   }),
                 "تم تطبيق التخصيص الذري على الفواتير بنجاح.",
                 "Atomic receipt allocations applied.",
-                () => setAllocTargets([{ sales_invoice_id: "", allocated_minor: "" }])
+                () => {
+                  setAllocReceiptId("");
+                  setAllocTargets([{ sales_invoice_id: "", allocated_minor: "" }]);
+                }
               );
             }}
             className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-4 space-y-3"

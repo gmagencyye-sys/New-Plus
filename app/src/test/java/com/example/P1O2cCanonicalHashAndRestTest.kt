@@ -247,8 +247,22 @@ class P1O2cCanonicalHashAndRestTest {
         assertEquals(201, patchOutcome.httpStatus)
         val patchReq = captured.last()
         assertEquals("PATCH", patchReq.method)
+        assertTrue(patchReq.bodyJson!!.contains("\"schema_version\":1"))
         assertTrue(patchReq.bodyJson!!.contains("\"expected_version\":1"))
         assertEquals(64, patchReq.headers["X-Request-Hash"]?.length)
+
+        // Validate draft invoice -> must send {"confirm":true} (matching ValidateSalesInvoicePayloadSchema)
+        val validateOutcome = client.validateSalesInvoice(
+            accountingEntityId = "ae-sar",
+            invoiceId = "inv-1",
+            executionMode = AndroidExecutionMode.CLOUD_LINKED_ONLINE_CENTRAL,
+            idempotencyKey = "and-val-inv-01"
+        )
+        assertEquals(201, validateOutcome.httpStatus)
+        val validateReq = captured.last()
+        assertTrue(validateReq.bodyJson!!.contains("\"schema_version\":1"))
+        assertTrue(validateReq.bodyJson!!.contains("\"confirm\":true"))
+        assertTrue(!validateReq.bodyJson!!.contains("confirm_validate"))
 
         // TD-06: non-explicit draft post MUST fail closed
         val td06Fail = vm.postSalesInvoiceOnline(cloudCompany, "ae-sar", "inv-1", isExplicitOnlineAction = false)

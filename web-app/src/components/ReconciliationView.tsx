@@ -25,11 +25,15 @@ export const ReconciliationView: React.FC<ReconciliationViewProps> = ({
 }) => {
   const [strictMode, setStrictMode] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const handleRun = async () => {
     setLoading(true);
+    setErrorMsg(null);
     try {
       await onRunReconciliation(strictMode);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Reconciliation request failed.");
     } finally {
       setLoading(false);
     }
@@ -129,6 +133,16 @@ export const ReconciliationView: React.FC<ReconciliationViewProps> = ({
           </div>
         )}
       </div>
+
+      {errorMsg && (
+        <div
+          role="alert"
+          className="p-3 rounded-md border bg-rose-50 dark:bg-rose-950/40 border-rose-300 dark:border-rose-800 text-rose-900 dark:text-rose-200 text-xs flex items-start gap-2.5"
+        >
+          <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600" />
+          <span className="font-mono-tabular break-all">{errorMsg}</span>
+        </div>
+      )}
 
       <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden">
         {!report ? (

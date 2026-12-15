@@ -356,6 +356,11 @@ export const HarnessApp: React.FC = () => {
               tenantContext.accountingEntityId.trim(),
               strict
             );
+            if (!res.ok) {
+              throw new Error(
+                `HTTP ${res.status} (${res.errorCode ?? "RECONCILIATION_ERROR"}): ${res.errorMessage ?? ""}`
+              );
+            }
             if (res.data) {
               setReconciliationReport(res.data);
             }
