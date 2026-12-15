@@ -325,7 +325,7 @@ test("MIZAN ERP O2C End-to-End Browser Flow (Chromium -> React O2cWorkspaceView 
 
     await page.getByRole("button", { name: /Cash Receipts/ }).click();
     const rcptFinalRow = rcptTable.locator("tbody tr").filter({ hasText: postedRcptDocNo });
-    await expect(rcptFinalRow).toContainText("POSTED");
+    await expect(rcptFinalRow.locator("td").nth(1)).toHaveText(/^posted$/i);
     await expect(rcptFinalRow).toContainText("0.00 SAR");
 
     // 10. Open ReconciliationView & Verify overall_status = RECONCILED and variance_minor = 0 (strict=true)
