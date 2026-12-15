@@ -220,8 +220,8 @@ async function main(): Promise<void> {
   // Explicit Test Precondition: UOM + Stock Item + Active Warehouse + Opening FIFO Stock (10.00 units @ 6000 minor = 60000 minor)
   await withTenantAppTransaction(runner, aeA, async (tx) => {
     await tx.query(
-      `INSERT INTO public.units_of_measure (id, accounting_entity_id, code, name, unit_scale, is_active)
-       VALUES ($1, $2, 'PCS', 'Piece', 2, true)`,
+      `INSERT INTO public.units_of_measure (id, accounting_entity_id, code, name, unit_scale)
+       VALUES ($1, $2, 'PCS', 'Piece', 2)`,
       [uomId, aeA]
     );
     await tx.query(
@@ -235,9 +235,10 @@ async function main(): Promise<void> {
     await tx.query(
       `INSERT INTO public.warehouses (
          id, accounting_entity_id, site_id, code, name, status, allow_negative_stock,
-         version, created_at_utc, updated_at_utc
-       ) VALUES ($1,$2,$3,'WH-OPEN-01','Riyadh Main Warehouse','active',false,1,$4,$4)`,
-      [warehouseId, aeA, siteA, `${today}T00:00:00Z`]
+         version, created_by_user_id, created_by_name, updated_by_user_id, updated_by_name,
+         created_at_utc, updated_at_utc
+       ) VALUES ($1,$2,$3,'WH-OPEN-01','Riyadh Main Warehouse','active',false,1,$4,'Nadia E2E Owner',$4,'Nadia E2E Owner',$5,$5)`,
+      [warehouseId, aeA, siteA, ownerId, `${today}T00:00:00Z`]
     );
 
     const openSeqRes = await tx.query<{ seq: string }>(
@@ -440,7 +441,7 @@ async function main(): Promise<void> {
         [aeA]
       );
       const invoices = await tx.query(
-        `SELECT document_number, status, is_validated, subtotal_minor::text, tax_total_minor::text, grand_total_minor::text, journal_entry_id::text
+        `SELECT document_number, status, (validated_at_utc IS NOT NULL) AS is_validated, subtotal_minor::text, tax_total_minor::text, grand_total_minor::text, journal_entry_id::text
          FROM public.sales_invoices
          WHERE accounting_entity_id = $1
          ORDER BY created_at_utc ASC`,
@@ -454,7 +455,7 @@ async function main(): Promise<void> {
         [aeA]
       );
       const receipts = await tx.query(
-        `SELECT document_number, status, amount_minor::text, journal_entry_id::text
+        `SELECT document_number, CASE WHEN reversal_of_id IS NULL THEN 'posted' ELSE 'reversed' END AS status, amount_minor::text, journal_entry_id::text
          FROM public.cash_receipts
          WHERE accounting_entity_id = $1
          ORDER BY created_at_utc ASC`,

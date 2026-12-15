@@ -414,3 +414,14 @@
   - **Remaining Gaps:** `o2c-browser-e2e` GitHub CI run + artifacts, Firebase Production Auth live test, Physical Android Device (`DEVICE VERIFIED = NOT VERIFIED`), and `Batch 2 — V1.0 P2P & Inventory` (not started).
   - **Verdict:** **`PENDING GITHUB CI`** (not `INTEGRATION VERIFIED` until the live Chromium + PostgreSQL 16 `o2c-browser-e2e` CI job succeeds and uploads artifacts).
 
+### O2C Browser E2E Seed & Harness Fix (`2026-12-14`, Post-CI `49424820699` Closure)
+- **Verified Baseline (`APPROVED BASELINE — NOT RE-EXECUTED`):** `gmagencyye-sys/New-Plus` / `main` @ `eea65754366e36652ba39fc7a9c6b7c0f8fc018e` (`GitHub Actions Run 49424820699`: `PostgreSQL 16`, `PostgreSQL 17`, `Web PWA`, `Firestore Emulator`, and `Android + Room v8` `PASS`; previous `tsx/esbuild` issue resolved).
+- **CI Failure Fixed + Preventive SQL Fixes (`tools/o2c-browser-e2e/e2e-servers.ts` only):**
+  1. `public.units_of_measure` `INSERT`: removed non-existent `is_active` (`SQLSTATE 42703` in Run `49424820699`).
+  2. `public.warehouses` `INSERT`: added required `NOT NULL` columns `created_by_user_id, created_by_name, updated_by_user_id, updated_by_name` (`SQLSTATE 23502`).
+  3. `public.sales_invoices` `db-evidence` `SELECT`: replaced non-existent `is_validated` with `(validated_at_utc IS NOT NULL) AS is_validated` (`SQLSTATE 42703`).
+  4. `public.cash_receipts` `db-evidence` `SELECT`: replaced non-existent `status` with `CASE WHEN reversal_of_id IS NULL THEN 'posted' ELSE 'reversed' END AS status` (`SQLSTATE 42703`).
+- **Read-Only Selector Audit & Immutability:** Verified `tools/o2c-browser-e2e/o2c-full-flow.spec.ts` selectors against `O2cWorkspaceView.tsx` and `ReconciliationView.tsx` (`0` mismatches; zero edits to `web-app/`, `backend-core/`, `app/`, `0001..0013`, `Room v8 8.json`, `187` RBAC catalog, or `package-lock.json`).
+- **Bounded Local Verification Results:** `npm --prefix tools/o2c-browser-e2e run typecheck` (`EXIT 0`); ephemeral `LOCAL SCHEMA DRY-RUN` (`node --input-type=module -e` over `PGlite` applying `0001..0013` + all seed & `db-evidence` queries from `e2e-servers.ts` -> `13` migrations, `variance_minor: 0` across `AR/AP/INVENTORY/CASH`, `warehouse_stock = 1000`, `net_base_minor = 0`); `unset DATABASE_URL` fail-closed guard (`FAIL_CLOSED: DATABASE_URL is required`); `8.json` SHA-256 = `c86a20fe1e0209d3de5582fa7a97c21136b11fbd731f81b393d4e3737f8dba2d`.
+- **Browser E2E (`Chromium -> Live PostgreSQL 16`):** **`NOT VERIFIED LOCALLY — PENDING GITHUB CI`** (`Browser E2E CI = PENDING OWNER SYNC`).
+
